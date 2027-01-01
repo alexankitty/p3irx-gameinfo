@@ -36,7 +36,7 @@ if (game_platform() == PLATFORM_PCSX2 && game_scale() > NATIVE_SCALE) ...
 
 ## When the resolution is unknown
 
-`game_scale()` stays 0 in PCSX2 with **Hardware Download Mode** on anything but accurate. With [Mod Settings](https://github.com/Primogenitor33/p3-mod-settings-lib), choose the resolution in the game: **Config**, then **R1**. The default for new playthroughs goes behind the name in `plugins.txt`, such as `gameinfo.irx 4` for 4x.
+`game_scale()` stays 0 in PCSX2 with **Hardware Download Mode** on anything but accurate. With [Mod Settings](https://github.com/Primogenitor33/p3-mod-settings-lib), choose the resolution in the game: **Config**, then **R1**. This page isn't there on a PS2. The default for new playthroughs goes behind the name in `plugins.txt`, such as `gameinfo.irx 4` for 4x.
 
 ## Build
 

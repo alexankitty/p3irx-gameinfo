@@ -54,6 +54,7 @@ IRXME_PLUGIN("p3gameinfo", 1, 0)
 	if (r >= 0) r = put(GAME_INFO + __builtin_offsetof(GameInfo, platform), platform);
 	if (r >= 0) r = put(GAME_INFO + __builtin_offsetof(GameInfo, scale), platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[chosen]);
 	if (r >= 0) r = set_default(chosen);
+	if (r >= 0 && platform == PLATFORM_PS2) r = put<int>(ee::p3_settings_mod + __builtin_offsetof(p3s::Mod, count), 0);
 	if (r >= 0) r = hook_native(RUN_FRAME, ee::each_frame, ee::run_frame_slot);
 	if (r < 0) printf("[gameinfo] could not install (%x)\n", r);
 	else printf("[gameinfo] %s, %d bytes at %x\n", platform == PLATFORM_PS2 ? "PS2" : platform == PLATFORM_PCSX2 ? "PCSX2" : "unknown platform", static_cast<int>(ee::payload.size), static_cast<int>(ee::payload.base));
