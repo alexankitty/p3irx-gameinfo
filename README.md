@@ -49,7 +49,7 @@ You need [the toolchain](https://github.com/Primogenitor33/ps2-irx-me/blob/main/
 
 The Aemulus package goes to `build/package`. The variable `IRXME_SDK` sets another folder for PS2-IRX-ME.
 
-GitHub builds the package on every push. A tag like `v1.0.0` makes a draft release with it.
+A tag like `v1.0.0` builds the package on GitHub and makes a draft release with it.
 
 ## Credits
 
