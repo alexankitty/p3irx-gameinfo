@@ -3,6 +3,7 @@
 #include <sysclib.h>
 #include "../include/p3gameinfo.hpp"
 #include "../../p3-mod-settings-lib/include/p3settings.hpp"
+#include "cheats.hpp"
 #include "resolutions.hpp"
 using namespace irxme;
 
@@ -41,7 +42,23 @@ static int set_default(int value)
 	return r < 0 ? r : put(get<u32>(option + __builtin_offsetof(p3s::Option, value)), value);
 }
 
-IRXME_PLUGIN("p3gameinfo", 1, 0)
+static void keep_cheats()
+{
+	static u32 blocks[CHEAT_WORDS];
+	if (call(ee::find_cheats, game.heap(), game.heap_end()) <= 0 || read(blocks, ee::cheat_blocks, sizeof(blocks)) < 0) return;
+	for (int i = 0; i < CHEAT_WORDS * 32; i++) if (blocks[i >> 5] >> (i & 31) & 1) reserve(game.heap() + i * CHEAT_BLOCK, CHEAT_BLOCK);
+}
+
+static int tell_others(int platform, int scale)
+{
+	const GameInfo info = { GAME_INFO_VERSION, platform, scale, 0 };
+	const int r = put(ee::game_info, info);
+	if (r < 0 || names_work()) return r < 0 ? r : publish(GAME_INFO, ee::game_info);
+	printf("[gameinfo] other mods can't find it before PS2-IRX-ME 1.2.0\n");
+	return 0;
+}
+
+IRXME_PLUGIN("p3gameinfo", 1, 1)
 {
 	const int chosen = find_resolution(argc > 1 ? read_scale(argv[1]) : 0);
 	if (argc > 1 && chosen == AUTOMATIC) printf("[gameinfo] %s is not a resolution multiplier, finding it out instead\n", argv[1]);
@@ -51,8 +68,8 @@ IRXME_PLUGIN("p3gameinfo", 1, 0)
 	}
 	int r = install(ee::payload);
 	const int platform = r >= 0 ? call(ee::find_platform) : 0;
-	if (r >= 0) r = put(GAME_INFO + __builtin_offsetof(GameInfo, platform), platform);
-	if (r >= 0) r = put(GAME_INFO + __builtin_offsetof(GameInfo, scale), platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[chosen]);
+	if (platform == PLATFORM_PCSX2) keep_cheats();
+	if (r >= 0) r = tell_others(platform, platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[chosen]);
 	if (r >= 0) r = set_default(chosen);
 	if (r >= 0 && platform == PLATFORM_PS2) r = put<int>(ee::p3_settings_mod + __builtin_offsetof(p3s::Mod, count), 0);
 	if (r >= 0) r = hook_native(RUN_FRAME, ee::each_frame, ee::run_frame_slot);

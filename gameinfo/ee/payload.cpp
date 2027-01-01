@@ -1,10 +1,8 @@
 #include <irxme_ee.hpp>
 #include "../../include/p3gameinfo.hpp"
 #include "../../../p3-mod-settings-lib/include/p3settings.hpp"
+#include "../cheats.hpp"
 #include "../resolutions.hpp"
-
-IRXME_EE_ADDRESS(0x00A80000)
-IRXME_FIRST_VARIABLES(".word 0x454D4147, 0x4F464E49, 1, 0, 0, 0\n .space 40");
 
 struct alignas(16) Command { u32 low, high, reg, unused; };
 enum { PRIM, COLOR, UV = 3, VERTEX = 5, TEXTURE = 7, CLAMP = 9, TEXTURE_MODE = 0x15, OFFSET = 0x19, FLUSH = 0x3F, SCISSOR = 0x41, TEST = 0x48, FRAME = 0x4D, DEPTH = 0x4F };
@@ -33,7 +31,18 @@ static int lock() { u32 status; asm volatile("mfc0 %0,$12" : "=r"(status)); if (
 static void unlock(int enabled) { if (enabled) asm volatile("ei"); }
 static int drawing() { return (REG(0x10009000) | REG(0x1000A000)) & 0x100 || REG(0x10003C00) & 0x1F000003 || REG(0x10003020) & 0x1F000C00; }
 
+IRXME_SHARED(GameInfo, game_info);
 IRXME_EXPORT int find_platform() { return find_game_platform(); }
+
+IRXME_SHARED(u32, cheat_blocks[CHEAT_WORDS]);
+IRXME_EXPORT int find_cheats(const u32 *from, const u32 *end)
+{
+	int found = 0;
+	for (int i = 0; i < CHEAT_WORDS * 32 && from < end; i++, from += CHEAT_BLOCK / 4)
+		for (const u32 *at = from; at < from + CHEAT_BLOCK / 4 && at < end; at++)
+			if (*at) { cheat_blocks[i >> 5] |= 1u << (i & 31); found++; break; }
+	return found;
+}
 
 static void add(u32 reg, u32 low, u32 high = 0) { commands[used++] = Command{ low, high, reg, 0 }; }
 static void add_corner(int x, int y) { add(VERTEX, x * 16 | y * 16 << 16); }
@@ -123,7 +132,7 @@ static void update_scale()
 {
 	static int major, minor, started, failures, told = FAILED;
 	static u32 since;
-	volatile GameInfo &info = GAME_INFO_NOW;
+	volatile GameInfo &info = game_info;
 	volatile int *area = AREA;
 	int scale = info.platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[resolution];
 	if (!scale) {

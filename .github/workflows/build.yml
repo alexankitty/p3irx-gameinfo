@@ -21,11 +21,11 @@ jobs:
         with:
           path: mod
 
-      - name: Get PS2-IRX-ME 1.1.0 and its compiler
+      - name: Get PS2-IRX-ME and its compiler
         uses: actions/checkout@v7
         with:
           repository: Primogenitor33/ps2-irx-me
-          ref: e0dfd6729f4a00ede45a4c87485b68c57a502fbd
+          ref: e602388ac9f8d8742e78496cecf9a2b996ff38c8
           path: ps2-irx-me
 
       - name: Get Mod Settings

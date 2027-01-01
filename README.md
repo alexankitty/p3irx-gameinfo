@@ -7,8 +7,8 @@ A [PS2-IRX-ME](https://github.com/Primogenitor33/ps2-irx-me) plugin.
 
 With AemulusCPMM, drop the package on its window, turn it on and build. By hand:
 
-1. Set up [PS2-IRX-ME](https://github.com/Primogenitor33/ps2-irx-me/releases/latest) 1.0.0 or newer.
-2. Copy `gameinfo.irx` into `irxme/p3fes/` next to the game and add it to `plugins.txt` there, above the mods that use it.
+1. Set up [PS2-IRX-ME](https://github.com/Primogenitor33/ps2-irx-me/releases/latest) 1.2.0 or newer. With an older one it runs, but mods don't find it.
+2. Copy `gameinfo.irx` into `irxme/p3fes/` next to the game and add it to `plugins.txt` there.
 
 ## Use it in a mod
 
@@ -20,6 +20,15 @@ Include the header after `irxme.hpp`, `irxme_ee.hpp` or `irxme_ram.hpp`. It work
 if (game_platform() == PLATFORM_PCSX2 && game_scale() > NATIVE_SCALE) ...
 ```
 
+In an `.irx`, its EE code also needs the address. Pass it on once everything is loaded:
+
+```cpp
+static void all_loaded() { put(ee::game_info_at, find_game_info()); }
+...
+on_loaded(all_loaded);
+return MODULE_RESIDENT_END;
+```
+
 | Function | Returns |
 |---|---|
 | `game_platform()` | `PLATFORM_PS2` or `PLATFORM_PCSX2` |
@@ -27,10 +36,11 @@ if (game_platform() == PLATFORM_PCSX2 && game_scale() > NATIVE_SCALE) ...
 | `game_info_loaded()` | Whether `gameinfo.irx` is there |
 | `measure_game_scale()` | Nothing. Measures again in the next frame |
 
-- The platform is known while plugins load, the resolution from the first frame on. Ask each time you need it.
+- Ask each time you need it. The resolution is known from the first frame on, and plugins can find `gameinfo.irx` once all are loaded.
 - Without `gameinfo.irx`, EE code still gets the platform, and 100 on a PS2. In PCSX2 the resolution is unknown, and code on the IOP gets `PLATFORM_UNKNOWN`.
 - The resolution is measured again in every new area and every 10 seconds.
-- The library uses `00A80000` to `00A82000` in main RAM.
+- Mods built with the header of 1.0 act as if `gameinfo.irx` isn't there. Build them again.
+- In PCSX2 it keeps memory free that cheats write to. List it above other mods for that.
 
 `example/` writes both to the log.
 

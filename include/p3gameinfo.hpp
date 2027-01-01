@@ -1,20 +1,33 @@
 #pragma once
 
 enum GamePlatform { PLATFORM_UNKNOWN, PLATFORM_PS2, PLATFORM_PCSX2 };
-constexpr u32 GAME_INFO = 0x00A80000, GAME_INFO_MARK_1 = 0x454D4147, GAME_INFO_MARK_2 = 0x4F464E49, GAME_INFO_VERSION = 1;
+constexpr char GAME_INFO[] = "gameinfo.info";
+constexpr u32 GAME_INFO_VERSION = 2;
 constexpr int NATIVE_SCALE = 100;
 __attribute__((used)) inline constexpr char GAME_INFO_LIBRARY[] = "\0p3info";
-struct GameInfo { u32 mark_1, mark_2, version; int platform, scale; u32 wanted; };
+struct GameInfo { u32 version; int platform, scale; u32 wanted; };
 
 #ifdef _IOP
-inline GameInfo game_info() { return irxme::get<GameInfo>(GAME_INFO); }
-inline bool game_info_loaded() { const GameInfo info = game_info(); return info.mark_1 == GAME_INFO_MARK_1 && info.mark_2 == GAME_INFO_MARK_2; }
-inline int game_platform() { return game_info_loaded() ? game_info().platform : PLATFORM_UNKNOWN; }
-inline int game_scale() { return game_info_loaded() ? game_info().scale : 0; }
-inline void measure_game_scale() { if (game_info_loaded()) irxme::put<u32>(GAME_INFO + __builtin_offsetof(GameInfo, wanted), 1); }
+constexpr u32 NOT_LINKED = 0x03E00008;
+inline bool names_work() { return *reinterpret_cast<const volatile u32 *>(reinterpret_cast<u32>(&irxme::published)) != NOT_LINKED; }
+inline u32 find_published(const char *name) { return names_work() ? irxme::published(name) : 0; }
+inline u32 find_game_info() { return find_published(GAME_INFO); }
+inline bool game_info_loaded() { return find_game_info(); }
+inline int game_platform() { const u32 at = find_game_info(); return at ? irxme::get<int>(at + __builtin_offsetof(GameInfo, platform)) : PLATFORM_UNKNOWN; }
+inline int game_scale() { const u32 at = find_game_info(); return at ? irxme::get<int>(at + __builtin_offsetof(GameInfo, scale)) : 0; }
+inline void measure_game_scale() { if (const u32 at = find_game_info()) irxme::put<u32>(at + __builtin_offsetof(GameInfo, wanted), 1); }
 #else
-#define GAME_INFO_NOW (*(volatile GameInfo *)GAME_INFO)
-inline bool game_info_loaded() { return GAME_INFO_NOW.mark_1 == GAME_INFO_MARK_1 && GAME_INFO_NOW.mark_2 == GAME_INFO_MARK_2; }
+#ifdef IRXME_RAM_PLUGIN
+inline volatile GameInfo *find_game_info()
+{
+	static volatile GameInfo *found;
+	return found ? found : found = irxme::published<volatile GameInfo>(GAME_INFO);
+}
+#else
+extern "C" { __attribute__((used, externally_visible)) inline volatile GameInfo *volatile game_info_at; }
+inline volatile GameInfo *find_game_info() { return game_info_at; }
+#endif
+inline bool game_info_loaded() { return find_game_info(); }
 
 __attribute__((noinline)) inline int find_game_platform()
 {
@@ -36,10 +49,10 @@ __attribute__((noinline)) inline int find_game_platform()
 __attribute__((noinline)) inline int game_platform()
 {
 	static int found;
-	if (game_info_loaded()) return GAME_INFO_NOW.platform;
+	if (const volatile GameInfo *info = find_game_info()) return info->platform;
 	return found ? found : found = find_game_platform();
 }
 
-inline int game_scale() { return game_info_loaded() ? GAME_INFO_NOW.scale : game_platform() == PLATFORM_PS2 ? NATIVE_SCALE : 0; }
-inline void measure_game_scale() { if (game_info_loaded()) GAME_INFO_NOW.wanted = 1; }
+inline int game_scale() { const volatile GameInfo *info = find_game_info(); return info ? info->scale : game_platform() == PLATFORM_PS2 ? NATIVE_SCALE : 0; }
+inline void measure_game_scale() { if (volatile GameInfo *info = find_game_info()) info->wanted = 1; }
 #endif
