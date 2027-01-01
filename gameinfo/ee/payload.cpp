@@ -154,4 +154,4 @@ static constexpr const char *resolutions[] = { "Automatic", "Native", "1.25x", "
 static_assert(sizeof(resolutions) / sizeof(*resolutions) == RESOLUTIONS);
 
 P3_SETTINGS("gameinfo", "Game Info", nullptr, nullptr,
-	p3s::choice("resolution", "PCSX2's resolution", "Choose yours if the picture looks soft.", resolution, resolutions, AUTOMATIC));
+	p3s::choice("resolution", "PCSX2: resolution", "Choose yours if the picture looks soft.", resolution, resolutions, AUTOMATIC));
