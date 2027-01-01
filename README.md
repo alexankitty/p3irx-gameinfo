@@ -22,13 +22,14 @@ if (game_platform() == PLATFORM_PCSX2 && game_scale() > NATIVE_SCALE) ...
 
 | Function | Returns |
 |---|---|
-| `game_platform()` | `PLATFORM_PS2`, `PLATFORM_PCSX2`, or `PLATFORM_UNKNOWN` without `gameinfo.irx` |
+| `game_platform()` | `PLATFORM_PS2` or `PLATFORM_PCSX2` |
 | `game_scale()` | The resolution in percent: 100 is native, 150 is 1.5x, 400 is 4x. 0 is unknown |
 | `game_info_loaded()` | Whether `gameinfo.irx` is there |
 | `measure_game_scale()` | Nothing. Measures again in the next frame |
 
 - The platform is known while plugins load, the resolution from the first frame on. Ask each time you need it.
-- It's measured again in every new area and every 10 seconds.
+- Without `gameinfo.irx`, EE code still gets the platform, and 100 on a PS2. In PCSX2 the resolution is unknown, and code on the IOP gets `PLATFORM_UNKNOWN`.
+- The resolution is measured again in every new area and every 10 seconds.
 - The library uses `00A80000` to `00A82000` in main RAM.
 
 `example/` writes both to the log.

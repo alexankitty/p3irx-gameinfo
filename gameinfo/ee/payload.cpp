@@ -33,21 +33,7 @@ static int lock() { u32 status; asm volatile("mfc0 %0,$12" : "=r"(status)); if (
 static void unlock(int enabled) { if (enabled) asm volatile("ei"); }
 static int drawing() { return (REG(0x10009000) | REG(0x1000A000)) & 0x100 || REG(0x10003C00) & 0x1F000003 || REG(0x10003020) & 0x1F000C00; }
 
-IRXME_EXPORT int find_platform()
-{
-	alignas(64) static volatile u32 probe[16];
-	const int enabled = lock();
-	int uncached = 1;
-	for (u32 i = 0; i < 8; i++) {
-		probe[0] = i;
-		asm volatile("sync.l");
-		*UNCACHED(probe) = i + 100;
-		asm volatile("sync.l");
-		uncached &= probe[0] == i + 100;
-	}
-	unlock(enabled);
-	return uncached ? PLATFORM_PCSX2 : PLATFORM_PS2;
-}
+IRXME_EXPORT int find_platform() { return find_game_platform(); }
 
 static void add(u32 reg, u32 low, u32 high = 0) { commands[used++] = Command{ low, high, reg, 0 }; }
 static void add_corner(int x, int y) { add(VERTEX, x * 16 | y * 16 << 16); }

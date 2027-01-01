@@ -14,7 +14,31 @@ inline void measure_game_scale() { if (game_info_loaded()) irxme::put<u32>(GAME_
 #else
 #define GAME_INFO_NOW (*(volatile GameInfo *)GAME_INFO)
 inline bool game_info_loaded() { return GAME_INFO_NOW.mark_1 == GAME_INFO_MARK_1 && GAME_INFO_NOW.mark_2 == GAME_INFO_MARK_2; }
-inline int game_platform() { return game_info_loaded() ? GAME_INFO_NOW.platform : PLATFORM_UNKNOWN; }
-inline int game_scale() { return game_info_loaded() ? GAME_INFO_NOW.scale : 0; }
+
+__attribute__((noinline)) inline int find_game_platform()
+{
+	alignas(64) static volatile u32 probe[16];
+	u32 status, uncached = 1;
+	asm volatile("mfc0 %0,$12" : "=r"(status));
+	if (status & 0x10000) asm volatile("1: di\n sync.p\n mfc0 $8,$12\n srl $8,$8,16\n andi $8,$8,1\n bnez $8,1b" ::: "$8");
+	for (u32 i = 0; i < 8; i++) {
+		probe[0] = i;
+		asm volatile("sync.l");
+		*(volatile u32 *)((u32)probe | 0x20000000) = i + 100;
+		asm volatile("sync.l");
+		uncached &= probe[0] == i + 100;
+	}
+	if (status & 0x10000) asm volatile("ei");
+	return uncached ? PLATFORM_PCSX2 : PLATFORM_PS2;
+}
+
+__attribute__((noinline)) inline int game_platform()
+{
+	static int found;
+	if (game_info_loaded()) return GAME_INFO_NOW.platform;
+	return found ? found : found = find_game_platform();
+}
+
+inline int game_scale() { return game_info_loaded() ? GAME_INFO_NOW.scale : game_platform() == PLATFORM_PS2 ? NATIVE_SCALE : 0; }
 inline void measure_game_scale() { if (game_info_loaded()) GAME_INFO_NOW.wanted = 1; }
 #endif

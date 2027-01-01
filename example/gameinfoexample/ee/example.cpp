@@ -4,7 +4,7 @@ using namespace irxme;
 
 IRXME_RAM_PLUGIN("gameinfoexample")
 {
-	static constexpr const char *names[] = { "unknown, gameinfo.irx is missing", "PS2", "PCSX2" };
+	static constexpr const char *names[] = { "unknown", "PS2", "PCSX2" };
 	print("[example] platform: %s\n", names[game_platform()]);
 }
 
