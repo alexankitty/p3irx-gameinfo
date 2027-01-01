@@ -1,0 +1,61 @@
+name: Build
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
+env:
+  Build: python3 Package.py
+  Package: build/package/*.zip
+  IRXME_SDK: ${{ github.workspace }}/ps2-irx-me/compiler/linux
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: mod
+
+      - name: Get PS2-IRX-ME 1.1.0 and its compiler
+        uses: actions/checkout@v7
+        with:
+          repository: Primogenitor33/ps2-irx-me
+          ref: e0dfd6729f4a00ede45a4c87485b68c57a502fbd
+          path: ps2-irx-me
+
+      - name: Get Mod Settings
+        uses: actions/checkout@v7
+        with:
+          repository: Primogenitor33/p3-mod-settings-lib
+          ref: ff057f9e625fb4e07491e8de6b157e16213831ce
+          path: p3-mod-settings-lib
+
+      - name: Get Game Info
+        uses: actions/checkout@v7
+        with:
+          repository: alexankitty/p3irx-gameinfo
+          ref: 0166209824a45628dd0581c2f5d87e361a26959c
+          path: p3irx-gameinfo
+
+      - name: Build and package
+        working-directory: mod
+        run: |
+          ln -s p3-mod-settings-lib/p3toml ../p3irx-toml
+          $Build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: mod/${{ env.Package }}
+          archive: false
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        working-directory: mod
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" $Package --clobber
