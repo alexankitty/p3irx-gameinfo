@@ -1,0 +1,56 @@
+#include <irxme.hpp>
+#include <ee.hpp>
+#include <sysclib.h>
+#include "../include/p3gameinfo.hpp"
+#include "../../p3-mod-settings-lib/include/p3settings.hpp"
+#include "resolutions.hpp"
+using namespace irxme;
+
+constexpr u32 RUN_FRAME = 0x001983A0;
+
+static int read_scale(const char *text)
+{
+	int value = 0, digits = -1;
+	for (; *text; text++) {
+		if (*text == '.' && digits < 0) { digits = 0; continue; }
+		if (*text < '0' || *text > '9') return 0;
+		if (digits < 2) value = value * 10 + *text - '0';
+		if (digits >= 0) digits++;
+		if (value > 9999) return 0;
+	}
+	for (digits = digits < 0 ? 0 : digits; digits < 2; digits++) value *= 10;
+	return value;
+}
+
+static int find_resolution(int scale)
+{
+	int found = AUTOMATIC;
+	for (int i = 1; i < RESOLUTIONS && scale >= scales[i]; i++) found = i;
+	return found;
+}
+
+static int set_default(int value)
+{
+	const u32 option = get<u32>(ee::p3_settings_mod + __builtin_offsetof(p3s::Mod, options));
+	const int r = put(option + __builtin_offsetof(p3s::Option, otherwise), value);
+	return r < 0 ? r : put(get<u32>(option + __builtin_offsetof(p3s::Option, value)), value);
+}
+
+IRXME_PLUGIN("p3gameinfo", 1, 0)
+{
+	const int chosen = find_resolution(argc > 1 ? read_scale(argv[1]) : 0);
+	if (argc > 1 && chosen == AUTOMATIC) printf("[gameinfo] %s is not a resolution multiplier, finding it out instead\n", argv[1]);
+	if (get<u32>(RUN_FRAME) == 0) {
+		printf("[gameinfo] unexpected game code, not installed\n");
+		return MODULE_NO_RESIDENT_END;
+	}
+	int r = install(ee::payload);
+	const int platform = r >= 0 ? call(ee::find_platform) : 0;
+	if (r >= 0) r = put(GAME_INFO + __builtin_offsetof(GameInfo, platform), platform);
+	if (r >= 0) r = put(GAME_INFO + __builtin_offsetof(GameInfo, scale), platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[chosen]);
+	if (r >= 0) r = set_default(chosen);
+	if (r >= 0) r = hook_native(RUN_FRAME, ee::each_frame, ee::run_frame_slot);
+	if (r < 0) printf("[gameinfo] could not install (%x)\n", r);
+	else printf("[gameinfo] %s, %d bytes at %x\n", platform == PLATFORM_PS2 ? "PS2" : platform == PLATFORM_PCSX2 ? "PCSX2" : "unknown platform", static_cast<int>(ee::payload.size), static_cast<int>(ee::payload.base));
+	return MODULE_NO_RESIDENT_END;
+}

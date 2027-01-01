@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Metadata>
+  <name>Game Info IRX</name>
+  <id>alexankitty.gameinfo.irx</id>
+  <author>Alexankitty</author>
+  <version>1.0.0</version>
+  <link></link>
+  <description>Tells other mods whether the game runs on a PS2 or in PCSX2, and how much it's upscaled.</description>
+</Metadata>
