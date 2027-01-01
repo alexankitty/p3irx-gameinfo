@@ -8,6 +8,11 @@ using namespace irxme;
 
 constexpr u32 RUN_FRAME = 0x001983A0;
 
+asm(".text\n .globl p3info_exports\n .type p3info_exports, @object\np3info_exports:\n"
+    " .word 0x41c00000, 0\n .byte 0, 1, 0, 0\n .ascii \"p3info\\0\\0\"\n"
+    " .word _start, p3info_nothing, p3info_nothing, p3info_nothing\n .word 0\n .size p3info_exports, . - p3info_exports\n");
+extern "C" void p3info_nothing() {}
+
 static int read_scale(const char *text)
 {
 	int value = 0, digits = -1;

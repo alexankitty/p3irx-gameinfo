@@ -3,6 +3,7 @@
 enum GamePlatform { PLATFORM_UNKNOWN, PLATFORM_PS2, PLATFORM_PCSX2 };
 constexpr u32 GAME_INFO = 0x00A80000, GAME_INFO_MARK_1 = 0x454D4147, GAME_INFO_MARK_2 = 0x4F464E49, GAME_INFO_VERSION = 1;
 constexpr int NATIVE_SCALE = 100;
+__attribute__((used)) inline constexpr char GAME_INFO_LIBRARY[] = "\0p3info";
 struct GameInfo { u32 mark_1, mark_2, version; int platform, scale; u32 wanted; };
 
 #ifdef _IOP
