@@ -34,13 +34,22 @@ static int drawing() { return (REG(0x10009000) | REG(0x1000A000)) & 0x100 || REG
 IRXME_SHARED(GameInfo, game_info);
 IRXME_EXPORT int find_platform() { return find_game_platform(); }
 
-IRXME_SHARED(u32, cheat_blocks[CHEAT_WORDS]);
+IRXME_SHARED(u32, cheat_pages[CHEAT_WORDS]);
 IRXME_EXPORT int find_cheats(const u32 *from, const u32 *end)
 {
+	static u32 upper[32];
 	int found = 0;
-	for (int i = 0; i < CHEAT_WORDS * 32 && from < end; i++, from += CHEAT_BLOCK / 4)
-		for (const u32 *at = from; at < from + CHEAT_BLOCK / 4 && at < end; at++)
-			if (*at) { cheat_blocks[i >> 5] |= 1u << (i & 31); found++; break; }
+	const u32 first = reinterpret_cast<u32>(from) / CHEAT_PAGE, last = reinterpret_cast<u32>(end) / CHEAT_PAGE;
+	const auto keep = [&](u32 address) {
+		const u32 page = address / CHEAT_PAGE - first;
+		if (page < last - first + 1 && page < CHEAT_WORDS * 32) { cheat_pages[page >> 5] |= 1u << (page & 31); found = 1; }
+	};
+	for (const u32 *at = from; at < end; at++) {
+		const u32 op = *at >> 26, base = *at >> 21 & 31, low = *at & 0xFFFF;
+		if (*at) keep(reinterpret_cast<u32>(at));
+		if (op == LUI) upper[*at >> 16 & 31] = low << 16;
+		else if (upper[base] && (op == ADDIU || op == ORI || op >= FIRST_LOAD)) keep(upper[base] + (op == ORI ? low : low - (low >> 15 << 16)));
+	}
 	return found;
 }
 

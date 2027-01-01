@@ -44,9 +44,12 @@ static int set_default(int value)
 
 static void keep_cheats()
 {
-	static u32 blocks[CHEAT_WORDS];
-	if (call(ee::find_cheats, game.heap(), game.heap_end()) <= 0 || read(blocks, ee::cheat_blocks, sizeof(blocks)) < 0) return;
-	for (int i = 0; i < CHEAT_WORDS * 32; i++) if (blocks[i >> 5] >> (i & 31) & 1) reserve(game.heap() + i * CHEAT_BLOCK, CHEAT_BLOCK);
+	static u32 pages[CHEAT_WORDS];
+	if (call(ee::find_cheats, game.heap(), game.heap_end()) <= 0 || read(pages, ee::cheat_pages, sizeof(pages)) < 0) return;
+	for (u32 i = 0; i < CHEAT_WORDS * 32 * (CHEAT_PAGE / CHEAT_BLOCK); i++) {
+		const u32 page = i / (CHEAT_PAGE / CHEAT_BLOCK), at = game.heap() / CHEAT_PAGE * CHEAT_PAGE + i * CHEAT_BLOCK;
+		if (pages[page >> 5] >> (page & 31) & 1 && at >= game.heap() && at < game.heap_end()) reserve(at, CHEAT_BLOCK);
+	}
 }
 
 static int tell_others(int platform, int scale)
