@@ -3,7 +3,7 @@
   <name>Game Info IRX</name>
   <id>alexankitty.gameinfo.irx</id>
   <author>Alexankitty</author>
-  <version>1.2.0</version>
+  <version>1.2.1</version>
   <link>https://github.com/alexankitty/p3irx-gameinfo</link>
   <description>Detects PS2, PS3 or PCSX2 and the upscale resolution for other mods.</description>
 </Metadata>

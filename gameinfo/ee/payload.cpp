@@ -22,7 +22,7 @@ IRXME_FUNCTION(void, sync_cache, 0x00503A58, void *, void *);
 IRXME_FUNCTION(int, game_printf, 0x00541760, const char *, ...);
 IRXME_ORIGINAL(void, run_frame);
 
-static int resolution = AUTOMATIC, used;
+static int resolution = AUTOMATIC, detected, unknown, used;
 static Command commands[40], transfer[8];
 static u32 pixels[READ] __attribute__((aligned(64)));
 
@@ -137,26 +137,49 @@ IRXME_EXPORT int measure(int source, int target)
 	return draw(target) ? FAILED : read_scale(mark);
 }
 
+static char resolution_help[48] = "Not detected. Choose yours.";
+
+static char *add_text(char *out, const char *text) { while ((*out = *text++)) out++; return out; }
+
+static void show_detected(int scale)
+{
+	if (!scale) { add_text(resolution_help, "Not detected. Choose yours."); return; }
+	char number[8], *out = number;
+	if (scale >= 1000) *out++ = '0' + scale / 1000;
+	*out++ = '0' + scale / 100 % 10;
+	if (scale % 100) *out++ = '.', *out++ = '0' + scale / 10 % 10;
+	if (scale % 10) *out++ = '0' + scale % 10;
+	*out = 0;
+	add_text(add_text(add_text(resolution_help, "Detected: "), number), "x. Change it if that's wrong.");
+}
+
+static void measure_scale(volatile GameInfo &info)
+{
+	static int major, minor, started, failures;
+	static u32 since;
+	volatile int *area = AREA;
+	const int moved = area && (area[0] != major || area[1] != minor), retry = failures && failures < MAX_FAILURES && now() - since > SECOND;
+	if (started && !moved && !retry && !info.wanted && now() - since < REPEAT) return;
+	if (area) major = area[0], minor = area[1];
+	started = 1;
+	info.wanted = 0;
+	const int scale = measure(FIRST_SCREEN, SECOND_SCREEN), before = detected;
+	since = now();
+	failures = scale < 0 ? moved ? 1 : failures + 1 : 0;
+	if (scale >= 0) detected = scale;
+	else if (failures >= MAX_FAILURES) detected = 0;
+	unknown = !detected && failures >= MAX_FAILURES;
+	if (detected != before) show_detected(detected);
+}
+
 static void update_scale()
 {
-	static int major, minor, started, failures, told = FAILED;
-	static u32 since;
+	static int told = FAILED;
 	volatile GameInfo &info = game_info;
-	volatile int *area = AREA;
-	int scale = is_console(info.platform) ? NATIVE_SCALE : scales[resolution];
-	if (!scale) {
-		const int moved = area && (area[0] != major || area[1] != minor), retry = failures && failures < MAX_FAILURES && now() - since > SECOND;
-		if (started && !moved && !retry && !info.wanted && now() - since < REPEAT) return;
-		if (area) major = area[0], minor = area[1];
-		started = 1;
-		info.wanted = 0;
-		scale = measure(FIRST_SCREEN, SECOND_SCREEN);
-		since = now();
-		failures = scale < 0 ? moved ? 1 : failures + 1 : 0;
-		if (scale < 0) scale = failures < MAX_FAILURES ? info.scale : 0;
-	} else started = 0;
+	if (!is_console(info.platform)) measure_scale(info);
+	const int chosen = is_console(info.platform) ? NATIVE_SCALE : scales[resolution], scale = chosen ? chosen : detected;
 	info.scale = scale;
-	if (scale == told || (!scale && failures < MAX_FAILURES)) return;
+	if (scale == told || (!scale && !unknown)) return;
 	told = scale;
 	if (scale) game_printf("[gameinfo] resolution %d.%02dx\n", scale / 100, scale % 100);
 	else game_printf("[gameinfo] can't tell the resolution\n");
@@ -172,4 +195,4 @@ static constexpr const char *resolutions[] = { "Automatic", "Native", "1.25x", "
 static_assert(sizeof(resolutions) / sizeof(*resolutions) == RESOLUTIONS);
 
 P3_SETTINGS("gameinfo", "Game Info", nullptr, nullptr,
-	p3s::choice("resolution", "PCSX2: resolution", "Choose yours if the picture looks soft.", resolution, resolutions, AUTOMATIC));
+	p3s::choice("resolution", "PCSX2: resolution", resolution_help, resolution, resolutions, AUTOMATIC));
