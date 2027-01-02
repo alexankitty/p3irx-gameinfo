@@ -5,5 +5,5 @@
   <author>Alexankitty</author>
   <version>1.2.0</version>
   <link>https://github.com/alexankitty/p3irx-gameinfo</link>
-  <description>Tells other mods whether the game runs on a PS2, a PS3 or in PCSX2, and how much it's upscaled.</description>
+  <description>Detects PS2, PS3 or PCSX2 and the upscale resolution for other mods.</description>
 </Metadata>
