@@ -61,8 +61,9 @@ static int tell_others(int platform, int scale)
 	return 0;
 }
 
-IRXME_PLUGIN("p3gameinfo", 1, 1)
+IRXME_PLUGIN("p3gameinfo", 1, 2)
 {
+	static const char *const names[] = { "unknown platform", "PS2", "PCSX2", "PS3" };
 	const int chosen = find_resolution(argc > 1 ? read_scale(argv[1]) : 0);
 	if (argc > 1 && chosen == AUTOMATIC) printf("[gameinfo] %s is not a resolution multiplier, finding it out instead\n", argv[1]);
 	if (get<u32>(RUN_FRAME) == 0) {
@@ -72,11 +73,11 @@ IRXME_PLUGIN("p3gameinfo", 1, 1)
 	int r = install(ee::payload);
 	const int platform = r >= 0 ? call(ee::find_platform) : 0;
 	if (platform == PLATFORM_PCSX2) keep_cheats();
-	if (r >= 0) r = tell_others(platform, platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[chosen]);
+	if (r >= 0) r = tell_others(platform, is_console(platform) ? NATIVE_SCALE : scales[chosen]);
 	if (r >= 0) r = set_default(chosen);
-	if (r >= 0 && platform == PLATFORM_PS2) r = put<int>(ee::p3_settings_mod + __builtin_offsetof(p3s::Mod, count), 0);
+	if (r >= 0 && is_console(platform)) r = put<int>(ee::p3_settings_mod + __builtin_offsetof(p3s::Mod, count), 0);
 	if (r >= 0) r = hook_native(RUN_FRAME, ee::each_frame, ee::run_frame_slot);
 	if (r < 0) printf("[gameinfo] could not install (%x)\n", r);
-	else printf("[gameinfo] %s, %d bytes at %x\n", platform == PLATFORM_PS2 ? "PS2" : platform == PLATFORM_PCSX2 ? "PCSX2" : "unknown platform", static_cast<int>(ee::payload.size), static_cast<int>(ee::payload.base));
+	else printf("[gameinfo] %s, %d bytes at %x\n", names[platform >= 0 && platform <= PLATFORM_PS3 ? platform : 0], static_cast<int>(ee::payload.size), static_cast<int>(ee::payload.base));
 	return MODULE_NO_RESIDENT_END;
 }

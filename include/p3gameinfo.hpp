@@ -1,9 +1,11 @@
 #pragma once
 
-enum GamePlatform { PLATFORM_UNKNOWN, PLATFORM_PS2, PLATFORM_PCSX2 };
+enum GamePlatform { PLATFORM_UNKNOWN, PLATFORM_PS2, PLATFORM_PCSX2, PLATFORM_PS3 };
+constexpr bool is_console(int platform) { return platform == PLATFORM_PS2 || platform == PLATFORM_PS3; }
 constexpr char GAME_INFO[] = "gameinfo.info";
 constexpr u32 GAME_INFO_VERSION = 2;
 constexpr int NATIVE_SCALE = 100;
+constexpr u32 PS3_PROCESSOR = 0x2E00;
 __attribute__((used)) inline constexpr char GAME_INFO_LIBRARY[] = "\0p3info";
 struct GameInfo { u32 version; int platform, scale; u32 wanted; };
 
@@ -32,7 +34,8 @@ inline bool game_info_loaded() { return find_game_info(); }
 __attribute__((noinline)) inline int find_game_platform()
 {
 	alignas(64) static volatile u32 probe[16];
-	u32 status, uncached = 1;
+	u32 status, processor, uncached = 1;
+	asm volatile("mfc0 %0,$15" : "=r"(processor));
 	asm volatile("mfc0 %0,$12" : "=r"(status));
 	if (status & 0x10000) asm volatile("1: di\n sync.p\n mfc0 $8,$12\n srl $8,$8,16\n andi $8,$8,1\n bnez $8,1b" ::: "$8");
 	for (u32 i = 0; i < 8; i++) {
@@ -43,7 +46,7 @@ __attribute__((noinline)) inline int find_game_platform()
 		uncached &= probe[0] == i + 100;
 	}
 	if (status & 0x10000) asm volatile("ei");
-	return uncached ? PLATFORM_PCSX2 : PLATFORM_PS2;
+	return !uncached ? PLATFORM_PS2 : processor == PS3_PROCESSOR ? PLATFORM_PS3 : PLATFORM_PCSX2;
 }
 
 __attribute__((noinline)) inline int game_platform()
@@ -53,6 +56,6 @@ __attribute__((noinline)) inline int game_platform()
 	return found ? found : found = find_game_platform();
 }
 
-inline int game_scale() { const volatile GameInfo *info = find_game_info(); return info ? info->scale : game_platform() == PLATFORM_PS2 ? NATIVE_SCALE : 0; }
+inline int game_scale() { const volatile GameInfo *info = find_game_info(); return info ? info->scale : is_console(game_platform()) ? NATIVE_SCALE : 0; }
 inline void measure_game_scale() { if (volatile GameInfo *info = find_game_info()) info->wanted = 1; }
 #endif

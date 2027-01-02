@@ -143,7 +143,7 @@ static void update_scale()
 	static u32 since;
 	volatile GameInfo &info = game_info;
 	volatile int *area = AREA;
-	int scale = info.platform == PLATFORM_PS2 ? NATIVE_SCALE : scales[resolution];
+	int scale = is_console(info.platform) ? NATIVE_SCALE : scales[resolution];
 	if (!scale) {
 		const int moved = area && (area[0] != major || area[1] != minor), retry = failures && failures < MAX_FAILURES && now() - since > SECOND;
 		if (started && !moved && !retry && !info.wanted && now() - since < REPEAT) return;

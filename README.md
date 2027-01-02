@@ -1,6 +1,6 @@
 # Game Info (IRX)
 
-Tells other mods whether Persona 3 FES (SLUS-21621) runs on a PS2 or in PCSX2, and how much it's upscaled.
+Tells other mods whether Persona 3 FES (SLUS-21621) runs on a PS2, a PS3 or in PCSX2, and how much it's upscaled.
 A [PS2-IRX-ME](https://github.com/Primogenitor33/ps2-irx-me) plugin.
 
 ## Install
@@ -31,13 +31,14 @@ return MODULE_RESIDENT_END;
 
 | Function | Returns |
 |---|---|
-| `game_platform()` | `PLATFORM_PS2` or `PLATFORM_PCSX2` |
+| `game_platform()` | `PLATFORM_PS2`, `PLATFORM_PS3` or `PLATFORM_PCSX2` |
+| `is_console(game_platform())` | Whether it's a PS2 or PS3 |
 | `game_scale()` | The resolution in percent: 100 is native, 150 is 1.5x, 400 is 4x. 0 is unknown |
 | `game_info_loaded()` | Whether `gameinfo.irx` is there |
 | `measure_game_scale()` | Nothing. Measures again in the next frame |
 
 - Ask each time you need it. The resolution is known from the first frame on, and plugins can find `gameinfo.irx` once all are loaded.
-- Without `gameinfo.irx`, EE code still gets the platform, and 100 on a PS2. In PCSX2 the resolution is unknown, and code on the IOP gets `PLATFORM_UNKNOWN`.
+- Without `gameinfo.irx`, EE code still gets the platform, and 100 on a PS2 or PS3. In PCSX2 the resolution is unknown, and code on the IOP gets `PLATFORM_UNKNOWN`.
 - The resolution is measured again in every new area and every 10 seconds.
 - Mods built with the header of 1.0 act as if `gameinfo.irx` isn't there. Build them again.
 - In PCSX2 it keeps memory free that cheats write to. List it above other mods for that.
@@ -46,7 +47,7 @@ return MODULE_RESIDENT_END;
 
 ## When the resolution is unknown
 
-`game_scale()` stays 0 in PCSX2 with **Hardware Download Mode** on anything but accurate. With [Mod Settings](https://github.com/Primogenitor33/p3-mod-settings-lib), choose the resolution in the game: **Config**, then **R1**. This page isn't there on a PS2. The default for new playthroughs goes behind the name in `plugins.txt`, such as `gameinfo.irx 4` for 4x.
+`game_scale()` stays 0 in PCSX2 with **Hardware Download Mode** on anything but accurate. With [Mod Settings](https://github.com/Primogenitor33/p3-mod-settings-lib), choose the resolution in the game: **Config**, then **R1**. This page isn't there on a PS2 or PS3. The default for new playthroughs goes behind the name in `plugins.txt`, such as `gameinfo.irx 4` for 4x.
 
 ## Build
 
